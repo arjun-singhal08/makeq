@@ -10,6 +10,10 @@ services:
         value: 3.11.8
       - key: MAKEQ_ENV
         value: production
+      - key: MAKEQ_SECURE_COOKIES
+        value: "true"
+      # Demo credentials for public portfolio showcase.
+      # For real live hackathons/events, replace `value` with `sync: false` and set secrets in Render Dashboard.
       - key: MAKEQ_ADMIN_USERNAME
         value: admin
       - key: MAKEQ_ADMIN_PASSWORD

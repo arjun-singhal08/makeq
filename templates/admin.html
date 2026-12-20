@@ -382,6 +382,7 @@
         </a>
         {% if is_admin %}
           <form action="/admin/logout" method="POST" style="display: inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-rose btn-sm">Lock Deck</button>
           </form>
         {% endif %}
@@ -416,6 +417,7 @@
         </div>
 
         <form action="/admin/login" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="form-group">
             <label for="username">Username</label>
             <input type="text" id="username" name="username" class="form-control" value="{{ admin_username }}" required>
@@ -461,6 +463,7 @@
           <p>Instantly alert all participants and venue stage displays that unclaimed meal boxes are open for second-round pickup!</p>
         </div>
         <form action="/admin/broadcast-leftovers" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-amber" style="padding: 0.75rem 1.5rem; font-size: 0.95rem; font-weight: 700;">
             📢 Broadcast Leftovers Now
           </button>
@@ -479,6 +482,7 @@
           <div style="display: flex; gap: 0.75rem;">
             {% for s in all_services %}
               <form action="/admin/meal-service/{{ s.id }}/activate" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-sm {% if s.status.value == 'OPEN' %}btn-emerald{% else %}btn-secondary{% endif %}">
                   {{ s.name }} ({{ s.status.value }})
                 </button>
@@ -532,6 +536,7 @@
                 {{ queue_name }}
               </div>
               <form action="/admin/update-queue" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="queue_name" value="{{ queue_name }}">
                 {% if queue.paused %}
                   <input type="hidden" name="action" value="resume">
@@ -553,15 +558,19 @@
                 </div>
                 <div class="active-actions">
                   <form action="/admin/ticket/{{ queue.now_serving.id }}/complete" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-emerald btn-sm" style="width: 100%;">✓ Complete</button>
                   </form>
                   <form action="/admin/ticket/{{ queue.now_serving.id }}/no_show" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-amber btn-sm" style="width: 100%;">No-Show</button>
                   </form>
                   <form action="/admin/ticket/{{ queue.now_serving.id }}/requeue" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">Requeue</button>
                   </form>
                   <form action="/admin/ticket/{{ queue.now_serving.id }}/cancel" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-rose btn-sm" style="width: 100%;">Cancel</button>
                   </form>
                 </div>
@@ -574,6 +583,7 @@
 
             <!-- Call Next Action Button -->
             <form action="/admin/call-next" method="POST" style="margin-bottom: 1.25rem;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="queue_name" value="{{ queue_name }}">
               <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-size: 0.95rem; font-weight: 700;" {% if queue.now_serving or queue.paused %}disabled{% endif %}>
                 📢 Call Next Ticket ({{ queue.waiting|length }})
@@ -605,6 +615,7 @@
       <h2 class="section-title">📢 Event Announcements Manager</h2>
       <div class="stat-card" style="margin-bottom: 2rem;">
         <form action="/admin/announcement" method="POST" style="display: flex; gap: 0.75rem; margin-bottom: 1.5rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="text" name="message" class="form-control" placeholder="Enter announcement to display on stage projector & participant screens..." required maxlength="240">
           <button type="submit" class="btn btn-primary" style="white-space: nowrap;">Broadcast</button>
         </form>
@@ -617,12 +628,14 @@
                   <strong>{{ a.posted_at }}:</strong> {{ a.message }}
                 </div>
                 <form action="/admin/announcement/{{ a.id }}/delete" method="POST" style="display: inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="btn btn-secondary btn-sm">Delete</button>
                 </form>
               </div>
             {% endfor %}
           </div>
           <form action="/admin/announcement/clear" method="POST" style="margin-top: 1rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-secondary btn-sm">Clear All Announcements</button>
           </form>
         {% endif %}

@@ -334,12 +334,25 @@ def test_admin_routes_render_and_manage_roster(database_uri, monkeypatch):
         client = app_module.app.test_client()
         with client.session_transaction() as session:
             session["is_admin"] = True
+            session["_csrf_token"] = "test-csrf-token"
         assert client.get("/").status_code == 200
-        assert client.post("/admin/teams", data={"name": "Route Team"}).status_code == 302
+        assert client.post("/admin/teams", data={"name": "No CSRF"}).status_code == 403
+        assert (
+            client.post(
+                "/admin/teams",
+                data={"name": "Route Team", "csrf_token": "test-csrf-token"},
+            ).status_code
+            == 302
+        )
         assert (
             client.post(
                 "/admin/participants",
-                data={"name": "Route Person", "organizer_identifier": "R-1", "team_id": "1"},
+                data={
+                    "name": "Route Person",
+                    "organizer_identifier": "R-1",
+                    "team_id": "1",
+                    "csrf_token": "test-csrf-token",
+                },
             ).status_code
             == 302
         )
@@ -348,9 +361,13 @@ def test_admin_routes_render_and_manage_roster(database_uri, monkeypatch):
                 db.select(Participant).where(Participant.name == "Route Person")
             ).scalar_one()
             assert participant.team.name == "Route Team"
-            assert client.post(
-                f"/admin/participants/{participant.id}/team", data={"team_id": ""}
-            ).status_code == 302
+            assert (
+                client.post(
+                    f"/admin/participants/{participant.id}/team",
+                    data={"team_id": "", "csrf_token": "test-csrf-token"},
+                ).status_code
+                == 302
+            )
             assert db.session.get(Participant, participant.id).team_id is None
     finally:
         with app_module.app.app_context():

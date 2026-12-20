@@ -905,37 +905,58 @@
             // Update Now Serving
             const servingEl = document.getElementById(`serving-${qName}`);
             if (servingEl) {
+              servingEl.replaceChildren();
+              const span = document.createElement('span');
               if (qData.now_serving) {
-                servingEl.innerHTML = `<span style="color: #38BDF8;">${qData.now_serving.public_id}</span>`;
+                span.style.color = '#38BDF8';
+                span.textContent = qData.now_serving.public_id || '';
               } else {
-                servingEl.innerHTML = `<span style="font-size: 0.9rem; color: #64748B; font-weight: 500;">Ready for next</span>`;
+                span.style.fontSize = '0.9rem';
+                span.style.color = '#64748B';
+                span.style.fontWeight = '500';
+                span.textContent = 'Ready for next';
               }
+              servingEl.appendChild(span);
             }
 
             // Update Waiting Count
             const badgeEl = document.getElementById(`badge-${qName}-waiting`);
             if (badgeEl) {
-              badgeEl.innerText = `${qData.waiting_count} waiting`;
+              badgeEl.textContent = `${qData.waiting_count} waiting`;
             }
 
             // Update Next in Line
             const nextEl = document.getElementById(`next-${qName}`);
             if (nextEl) {
+              nextEl.replaceChildren();
               if (qData.next_up && qData.next_up.length > 0) {
-                nextEl.innerHTML = qData.next_up.map(t => `<span class="next-pill">${t.public_id}</span>`).join('');
+                qData.next_up.forEach(t => {
+                  const pill = document.createElement('span');
+                  pill.className = 'next-pill';
+                  pill.textContent = t.public_id || '';
+                  nextEl.appendChild(pill);
+                });
               } else {
-                nextEl.innerHTML = `<span style="font-size: 0.75rem; color: #64748B;">No tickets in line</span>`;
+                const empty = document.createElement('span');
+                empty.style.fontSize = '0.75rem';
+                empty.style.color = '#64748B';
+                empty.textContent = 'No tickets in line';
+                nextEl.appendChild(empty);
               }
             }
           }
         }
 
-        // Update Announcements
+        // Update Announcements (strictly escaped via DOM textContent)
         if (data.announcements && data.announcements.length > 0) {
           const annEl = document.getElementById('live-announcement-text');
           if (annEl) {
             const latest = data.announcements[0];
-            annEl.innerHTML = `<strong>${latest.posted_at || ''}:</strong> ${latest.message}`;
+            annEl.replaceChildren();
+            const ts = document.createElement('strong');
+            ts.textContent = `${latest.posted_at || ''}:`;
+            annEl.appendChild(ts);
+            annEl.appendChild(document.createTextNode(` ${latest.message || ''}`));
           }
         }
       } catch (err) {

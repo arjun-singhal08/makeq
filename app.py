@@ -1,7 +1,12 @@
+import hmac
 import os
+import secrets
 import sys
+import threading
+from collections import defaultdict
 from datetime import time, timezone
 from functools import wraps
+from time import monotonic
 
 import click
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
@@ -64,9 +69,11 @@ production_mode = (
     or os.getenv("RENDER", "").lower() in {"1", "true", "yes"}
 )
 if production_mode and not configured_secret_key:
-    configured_secret_key = "makeq-production-secret-key-render-default"
+    raise RuntimeError(
+        "MAKEQ_SECRET_KEY must be set in production mode (e.g., via Render generateValue: true)."
+    )
 
-app.secret_key = configured_secret_key or os.urandom(32)
+app.secret_key = configured_secret_key or secrets.token_hex(32)
 
 database_url = os.getenv("MAKEQ_DATABASE_URL") or os.getenv("DATABASE_URL")
 if database_url and database_url.startswith("postgres://"):
@@ -83,7 +90,10 @@ app.config.update(
     MAX_CONTENT_LENGTH=64 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.getenv("MAKEQ_SECURE_COOKIES", "").lower() in {"1", "true", "yes"},
+    SESSION_COOKIE_SECURE=(
+        os.getenv("MAKEQ_SECURE_COOKIES", "").lower() in {"1", "true", "yes"}
+        or production_mode
+    ),
 )
 db.init_app(app)
 migrate = Migrate(app, db, compare_type=True, render_as_batch=True)
@@ -112,12 +122,72 @@ def add_cors_headers(response):
     return response
 
 
+_LOGIN_ATTEMPTS_LOCK = threading.Lock()
+_FAILED_LOGIN_ATTEMPTS: dict[str, list[float]] = defaultdict(list)
+_LOGIN_WINDOW_SECONDS = 300.0
+_MAX_FAILED_LOGINS = 10
+
+
+def _client_ip() -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.remote_addr or "unknown"
+
+
+def _is_login_rate_limited(ip: str) -> bool:
+    now = monotonic()
+    with _LOGIN_ATTEMPTS_LOCK:
+        recent = [t for t in _FAILED_LOGIN_ATTEMPTS[ip] if now - t < _LOGIN_WINDOW_SECONDS]
+        _FAILED_LOGIN_ATTEMPTS[ip] = recent
+        return len(recent) >= _MAX_FAILED_LOGINS
+
+
+def _record_failed_login(ip: str) -> None:
+    now = monotonic()
+    with _LOGIN_ATTEMPTS_LOCK:
+        recent = [t for t in _FAILED_LOGIN_ATTEMPTS[ip] if now - t < _LOGIN_WINDOW_SECONDS]
+        recent.append(now)
+        _FAILED_LOGIN_ATTEMPTS[ip] = recent
+
+
+def _clear_failed_logins(ip: str) -> None:
+    with _LOGIN_ATTEMPTS_LOCK:
+        _FAILED_LOGIN_ATTEMPTS.pop(ip, None)
+
+
+def get_csrf_token() -> str:
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+
+def _verify_csrf_token() -> bool:
+    if app.config.get("CSRF_ENABLED") is False:
+        return True
+    expected = session.get("_csrf_token")
+    submitted = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token") or ""
+    if not expected or not submitted:
+        return False
+    return hmac.compare_digest(str(submitted), str(expected))
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": get_csrf_token}
+
+
 def admin_required(view):
     @wraps(view)
     def protected_view(*args, **kwargs):
         if not session.get("is_admin"):
             flash("Organizer authentication required for that action.", "warning")
             return redirect(url_for("admin_deck"))
+        if request.method == "POST" and not _verify_csrf_token():
+            flash("Invalid or missing security token. Please refresh and try again.", "danger")
+            return redirect(url_for("admin_deck")), 403
         return view(*args, **kwargs)
 
     return protected_view
@@ -811,15 +881,29 @@ def admin_deck():
 
 @app.post("/admin/login")
 def admin_login():
-    """Authenticate organizer with configured credentials."""
+    """Authenticate organizer with timing-safe verification, CSRF check, and brute-force rate limiting."""
+    if not _verify_csrf_token():
+        flash("Invalid or missing security token. Please refresh and try again.", "danger")
+        return redirect(url_for("admin_deck")), 403
+
+    ip = _client_ip()
+    if _is_login_rate_limited(ip):
+        flash("Too many failed login attempts. Please wait a few minutes and try again.", "danger")
+        return redirect(url_for("admin_deck")), 429
+
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "").strip()
 
-    if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+    valid_user = hmac.compare_digest(username, ADMIN_USERNAME)
+    valid_pass = hmac.compare_digest(password, ADMIN_PASSWORD)
+    if valid_user and valid_pass:
+        _clear_failed_logins(ip)
         session["is_admin"] = True
+        session["_csrf_token"] = secrets.token_urlsafe(32)
         flash("Admin controls unlocked. Welcome, Organizer!", "success")
         return redirect(url_for("admin_deck"))
     else:
+        _record_failed_login(ip)
         session.pop("is_admin", None)
         flash("Invalid organizer credentials.", "danger")
         return redirect(url_for("admin_deck"))
