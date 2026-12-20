@@ -1,257 +1,126 @@
-# MakeQ · Smart Hackathon Food Queue & Meal Logistics Engine
+<div align="center">
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg?logo=python&logoColor=white)](https://python.org)
-[![Flask 3.0+](https://img.shields.io/badge/Framework-Flask%203.0%2B-black.svg?logo=flask&logoColor=white)](https://flask.palletsprojects.com)
-[![SQLAlchemy ORM](https://img.shields.io/badge/ORM-SQLAlchemy%203.1%2B-red.svg)](https://www.sqlalchemy.org)
-[![Gunicorn](https://img.shields.io/badge/WSGI-Gunicorn-green.svg)](https://gunicorn.org)
-[![Render Deployed](https://img.shields.io/badge/Deployed-Render-46E3B7.svg?logo=render&logoColor=white)](https://arjun-singhal08.onrender.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+# 🎟️ MakeQ
+### Smart Event & Hackathon Queue + Digital Token Management System
 
-> **Live Production Showcase:** **[https://arjun-singhal08.onrender.com](https://arjun-singhal08.onrender.com)**  
-> **Demo Organizer Login:** Username: `admin` | Password: `hackathon2026`
+**Eliminate physical lines at hackathons and competitions with tracked digital tokens for food orders, dietary queues, merchandise drops, and prize distribution.**
+
+<p>
+  <a href="https://arjun-singhal08.onrender.com">
+    <img src="https://img.shields.io/badge/%F0%9F%9A%80_Live_Demo-0D1117?style=for-the-badge&labelColor=1F6FEB&color=58A6FF" alt="Live Demo" />
+  </a>
+  <a href="https://github.com/arjun-singhal08/makeq/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="MIT License" />
+  </a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/Flask-3.0%2B-000000?style=for-the-badge&logo=flask&logoColor=white" alt="Flask" />
+  <img src="https://img.shields.io/badge/SQLAlchemy-3.1%2B-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy" />
+  <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=0D1117" alt="Render" />
+</p>
+
+> 🌐 **Live Production Showcase:** **[https://arjun-singhal08.onrender.com](https://arjun-singhal08.onrender.com)**  
+> 🔑 **Demo Organizer Control Deck (`/admin`):** Username `admin` · Password `hackathon2026`
+
+</div>
 
 ---
 
-## 💡 The Problem
+## 💡 What This Project Does (In Plain English)
 
-At major hackathons with 500+ hackers, meal times are notoriously chaotic:
-1. **Severe Bottlenecks & Wasted Hacking Time:** Hundreds of participants rush the buffet simultaneously, causing 45+ minute lines that disrupt flow state and project momentum.
-2. **Dietary Segregation & Cross-Contamination Confusion:** Participants requiring Halal, Vegetarian, Vegan, or Gluten-Free meals struggle to find their allocated portions, which are frequently taken by mistake.
-3. **Uncoordinated Team Coordination:** Teams must send members individually or guess arrival times, leading to cold food.
-4. **Food Waste vs. Premature Depletion:** Organizers have no live visibility into inventory depletion rates and cannot broadcast second-round leftovers smoothly.
+> At 500+ person hackathons and competitions, food pickups, dietary meals, swag/merchandise drops, and prize collections usually turn into chaotic 45-minute physical lines where items run out or get double-claimed.
+>
+> **MakeQ** replaces physical lines with **cryptographically tracked digital tokens (`MQ-XXXXXX`)** and staggered 15-minute pickup windows. Participants book from their phone, watch live **Now Serving** boards on venue screens, and redeem their token fairly—while organizers manage **food orders, dietary queues, merchandise drops, and prize distribution** from one real-time control deck with live depletion alerts and one-click leftovers broadcasts.
 
 ---
 
-## 🚀 The Solution: MakeQ
+## 🗺️ System Architecture & Token Flow
 
-**MakeQ** is a high-concurrency, production-grade event meal logistics platform engineered to eliminate food lines. Built with **Flask, SQLAlchemy, Gunicorn**, and a responsive dark-slate UI, MakeQ coordinates participants, dietary stations, and organizers in real time.
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                                MAKEQ SYSTEM                                │
-├───────────────────────────────┬─────────────────────────────┬───────────────┤
-│    PARTICIPANT INTERFACE      │    VENUE STAGE DISPLAY      │ ORGANIZER DECK│
-│                               │                             │               │
-│ • Staggered 15-min windows    │ • Full-screen dark UI       │ • Call Next   │
-│ • Dietary counters            │ • Massive "NOW SERVING"     │ • Depletion % │
-│ • Cryptographic claim token   │ • "NEXT IN LINE" preview    │ • Leftovers 📢│
-│ • Wait time estimation        │ • Real-time broadcast line  │ • Pause/Resume│
-└───────────────┬───────────────┴──────────────┬──────────────┴───────┬───────┘
-                │                              │                      │
-                ▼                              ▼                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                FLASK BACKEND & ATOMIC INVENTORY ENGINE                      │
-│                                                                             │
-│ • Idempotent auto-initialization & database seeding on startup              │
-│ • Row-level locking (SELECT ... FOR UPDATE) preventing double-claims        │
-│ • SHA-256 ticket claim hash verification                                    │
-│ • REST APIs with CORS: /api/queues & /api/display (4s polling)              │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                 DATA LAYER: PostgreSQL (Render) / SQLite (Local)             │
-│   Events · Meal Services · Dietary Queues · Pickup Windows · Tickets        │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    P["📱 Participant Phone<br/>Book Slot & Claim Digital Token"] --> API["⚡ Flask Backend<br/>Row-Locked Atomic Inventory<br/>SHA-256 Claim Verification"]
+    O["🎛️ Organizer Deck (/admin)<br/>Call Next • Pause • Broadcast"] --> API
+    API --> DB[("🗄️ PostgreSQL / SQLite<br/>Events • Queues • Slots • Tokens")]
+    API -->|"4s Live Polling<br/>/api/display"| TV["📺 Venue Stage Display (/display)<br/>NOW SERVING • NEXT IN LINE"]
 ```
 
 ---
 
-## ✨ Key Features
+## ✨ Flagship Capabilities
 
-### 1. 🍱 Dedicated Dietary Station Queues
-- Segregated queues for **Standard (Omnivore)**, **Halal**, **Vegetarian**, **Vegan**, and **Gluten-Free**.
-- Each station operates independently with its own real-time queue counter and calling system.
-
-### 2. ⏱️ Staggered 15-Minute Pickup Windows
-- Capacity-limited time slots (e.g., 12:00–12:15, 12:15–12:30) smooth participant arrival rates across the full meal duration.
-- Atomic reservation checks prevent overbooking beyond kitchen capacity.
-
-### 3. 🔐 Cryptographic Digital Claim Passes
-- Each reservation generates a public ticket identifier (`MQ-XXXXXX`) and a private 32-byte cryptographic claim code.
-- Only a SHA-256 digest is stored in the database.
-- Digital claim passes render on the participant's device with a one-click copy button and estimated wait time.
-
-### 4. 📺 Live Stage Display View (`/display`)
-- Designed specifically for venue projectors and television screens across dining halls.
-- High-contrast, dark slate `#0F172A` theme with huge typography.
-- Displays "NOW SERVING", "NEXT IN LINE" preview badges, and an emergency/logistics announcement ticker.
-- Client-side auto-polling every 4 seconds (`/api/display`) with smooth visual pulse effects when new tickets are called.
-
-### 5. ⚡ Authenticated Organizer Control Deck (`/admin`)
-- **One-Click Ticket Calling:** Call the next waiting ticket per station with concurrency protection.
-- **Ticket Lifecycle State Machine:** Progress tickets seamlessly through `WAITING` → `CALLED` → `IN_SERVICE` → `COMPLETED`, `NO_SHOW`, or `REQUEUE`.
-- **Live Inventory Depletion Progress Bars:** Real-time visibility into available, reserved, and collected portions with dynamic color warnings:
-  - 🟢 Green: > 35% remaining
-  - 🟡 Amber: 15% – 35% remaining
-  - 🔴 Red: < 15% remaining (low inventory alert)
-- **📢 Instant Second-Round Leftovers Broadcast:** One-click button broadcasts an immediate notification to all participant screens and venue projectors when uncollected food is opened for general collection.
-- **Queue Controls:** Toggle Pause / Resume for any dietary station.
-- **Service Switcher:** Seamlessly transition between Breakfast, Lunch, and Dinner.
-
-### 6. 👥 Team Meal Preferences
-- Allows hackathon teams to submit coordinated meal preferences across all active team members in one reservation.
-
-### 7. 🚀 Zero-Config Auto-Initialization
-- Automatically detects if core tables exist on startup (whether PostgreSQL on Render or local SQLite).
-- Runs `db.create_all()` and seeds default demo data idempotently:
-  - Default Event: *"Hackathon 2026 Logistics"*
-  - 3 Meal Services: Breakfast (08:00–09:30), Lunch (12:00–14:00), Dinner (18:30–20:30)
-  - 5 Dietary Options with realistic caps: 150 Standard, 60 Halal, 50 Vegetarian, 20 Vegan, 20 Gluten-Free
-  - 15-minute staggered pickup windows
+| Area | What MakeQ Handles |
+| :--- | :--- |
+| **🎟️ Digital Token Management** | Issues unique public ticket IDs (`MQ-XXXXXX`) paired with 32-byte cryptographic claim codes (stored as SHA-256 digests) to prevent double-claims across **food, dietary meals, merch drops, and prizes**. |
+| **🍱 Segregated Station Queues** | Independent real-time queues for **Standard, Halal, Vegetarian, Vegan, and Gluten-Free** stations (plus configurable distribution stations for swag & prizes). |
+| **⏱️ Staggered 15-Min Windows** | Capacity-capped pickup slots smooth venue foot traffic and use database row-level locking (`SELECT ... FOR UPDATE`) to block overbooking under heavy concurrency. |
+| **📺 Venue Stage Display (`/display`)** | High-contrast dark-slate projector board (`#0F172A`) polling `/api/display` every 4 seconds with **NOW SERVING**, **NEXT IN LINE**, and live announcement tickers. |
+| **⚡ Organizer Control Deck (`/admin`)** | Full ticket state machine (`WAITING → CALLED → IN_SERVICE → COMPLETED / NO_SHOW / REQUEUE`), live depletion bars (🟢 >35%, 🟡 15–35%, 🔴 <15%), station Pause/Resume, and 1-click **Second-Round Leftovers Broadcast**. |
+| **👥 Team Meal Coordination** | Allows entire hackathon teams to submit coordinated meal preferences in a single flow. |
 
 ---
 
 ## 🛠️ Technology Stack
 
 | Layer | Technologies |
-|---|---|
-| **Backend Framework** | Python 3.11+, Flask 3.0+ |
-| **ORM & Database** | SQLAlchemy 3.1+, PostgreSQL (Production via `psycopg3`), SQLite (Local) |
-| **Database Migrations** | Alembic, Flask-Migrate |
-| **WSGI Web Server** | Gunicorn (2 workers, 4 threads, timeout 120s) |
-| **Frontend UI/UX** | Modern Semantic HTML5, CSS Variables, Inter & JetBrains Mono fonts |
-| **Real-Time Layer** | 4-Second Async Auto-Polling via REST APIs with CORS enabled |
-| **Testing** | pytest (100% test pass rate across 46 unit & integration tests) |
-| **Deployment Platform** | Render (`render.yaml`, `Procfile`) |
+| :--- | :--- |
+| **Backend** | Python 3.11+, Flask 3.0+, Gunicorn (2 workers, 4 threads) |
+| **Data & ORM** | SQLAlchemy 3.1+, Alembic / Flask-Migrate, PostgreSQL (`psycopg3`) & local SQLite |
+| **Frontend & Live Layer** | Semantic HTML5, CSS Variables, Inter & JetBrains Mono, 4-second CORS REST polling |
+| **Testing & Hosting** | `pytest` (46 unit & integration tests, 100% pass rate), Render (`render.yaml`, `Procfile`) |
 
 ---
 
-## ⚡ Quickstart Guide (Local Development)
+## ⚡ Quickstart (Local Development)
 
-### Prerequisites
-- Python 3.11 or higher
-- Git
-
-### 1. Clone Repository & Setup Virtual Environment
 ```bash
-git clone https://github.com/arjun-singhal08/arjun-singhal08.git
-cd MakeQ
+# 1. Clone and enter repo
+git clone https://github.com/arjun-singhal08/makeq.git
+cd makeq
 
-# Create and activate virtual environment
+# 2. Create and activate virtual environment
 python -m venv .venv
-
-# On Linux/macOS:
+# macOS / Linux:
 source .venv/bin/activate
-
-# On Windows PowerShell:
+# Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
-```
 
-### 2. Install Dependencies
-```bash
+# 3. Install dependencies & run
 pip install -r requirements.txt
-```
-
-### 3. Launch Application
-```bash
 python app.py
 ```
-> **Automatic Auto-Seeding:** On first run, MakeQ automatically initializes `instance/makeq.db` with the "Hackathon 2026 Logistics" event, 3 meal services, 5 dietary queues, and 15-minute pickup windows.
 
-Visit the application in your browser:
-- **Participant Booking & Live Queues:** [http://127.0.0.1:5000/](http://127.0.0.1:5000/)
-- **Stage TV Display:** [http://127.0.0.1:5000/display](http://127.0.0.1:5000/display)
-- **Organizer Control Deck:** [http://127.0.0.1:5000/admin](http://127.0.0.1:5000/admin) *(Login: `admin` / `hackathon2026`)*
+On first launch, MakeQ auto-initializes `instance/makeq.db` with a seeded *"Hackathon 2026 Logistics"* event (Breakfast, Lunch, Dinner + 5 dietary queues + 15-minute pickup slots).
 
-### 4. Run Test Suite
+- **Participant Portal:** `http://127.0.0.1:5000/`
+- **Venue Stage Display:** `http://127.0.0.1:5000/display`
+- **Organizer Control Deck:** `http://127.0.0.1:5000/admin` *(Default demo login: `admin` / `hackathon2026`)*
+
 ```bash
+# Run the test suite (46 tests)
 pytest
 ```
-*Expected output: `46 passed in ~12s (100%)`*
 
 ---
 
-## ☁️ Deployment on Render
+## 📡 Public REST API & Environment Variables
 
-MakeQ includes zero-configuration deployment manifests for Render:
+| Endpoint | Purpose |
+| :--- | :--- |
+| `GET /api/queues` | Live JSON snapshot of all stations, waiting counts, `now_serving`, `next_up`, and announcements |
+| `GET /api/display` | Optimized payload for high-resolution venue projectors and stage displays |
 
-1. **`Procfile`**:
-   ```text
-   web: gunicorn app:app --workers 2 --threads 4 --timeout 120
-   ```
-2. **`render.yaml`**:
-   Configures the web service runtime, build command, and environment variables.
-
-### Environment Variables
-
-| Variable | Description | Default / Example |
-|---|---|---|
-| `DATABASE_URL` / `MAKEQ_DATABASE_URL` | PostgreSQL connection URI (auto-adapted for `postgresql+psycopg://`) | Render PostgreSQL URI |
-| `MAKEQ_SECRET_KEY` | Flask session secret key | Auto-generated in production |
-| `MAKEQ_ENV` | Environment identifier | `production` |
-| `MAKEQ_ADMIN_USERNAME` | Organizer deck username | `admin` |
-| `MAKEQ_ADMIN_PASSWORD` | Organizer deck password | `hackathon2026` |
-| `PORT` | Listening port for Gunicorn | `5000` (or set by Render) |
+| Environment Variable | Description |
+| :--- | :--- |
+| `DATABASE_URL` / `MAKEQ_DATABASE_URL` | PostgreSQL URI (auto-adapted for `postgresql+psycopg://`) |
+| `MAKEQ_SECRET_KEY` | Flask session secret key |
+| `MAKEQ_ADMIN_USERNAME` / `MAKEQ_ADMIN_PASSWORD` | Organizer control deck credentials |
+| `MAKEQ_ENV` / `PORT` | Runtime environment (`production`) and Gunicorn port |
 
 ---
 
-## 📡 REST API Reference
-
-All public API endpoints return JSON and include cross-origin resource sharing (`Access-Control-Allow-Origin: *`) headers for integration with remote signage screens and mobile applications.
-
-### 1. `GET /api/queues`
-Returns a real-time snapshot of all dietary queue stations and active announcements.
-
-**Response Example:**
-```json
-{
-  "event": { "name": "Hackathon 2026 Logistics" },
-  "queues": {
-    "Standard": {
-      "now_serving": { "public_id": "MQ-0042", "status": "CALLED" },
-      "paused": false,
-      "waiting_count": 8,
-      "next_up": [
-        { "public_id": "MQ-0043" },
-        { "public_id": "MQ-0044" }
-      ]
-    },
-    "Halal": {
-      "now_serving": null,
-      "paused": false,
-      "waiting_count": 3,
-      "next_up": [{ "public_id": "MQ-0045" }]
-    }
-  },
-  "announcements": [
-    {
-      "id": 1,
-      "message": "🎉 Welcome to Hackathon 2026! Meal pickup windows are now open.",
-      "posted_at": "12:00 UTC",
-      "created_at": "2026-09-20T12:00:00Z"
-    }
-  ]
-}
-```
-
-### 2. `GET /api/display`
-Optimized payload for high-resolution venue projectors and stage TVs.
-
-**Response Example:**
-```json
-{
-  "event_name": "Hackathon 2026 Logistics",
-  "total_waiting": 14,
-  "queues": { ... },
-  "announcements": [ ... ],
-  "timestamp": "2026-09-20T12:15:30Z"
-}
-```
-
----
-
-## 👨‍💻 Author & Portfolio
-
-**Arjun Singhal**  
-*Business AI Systems Student, National University of Singapore (NUS)*  
-Passionate about Artificial Intelligence, Full-Stack Architecture, and Building Impactful Products.
-
-- 🌐 **Live Demo:** [https://arjun-singhal08.onrender.com](https://arjun-singhal08.onrender.com)
-- 💼 **LinkedIn:** [https://www.linkedin.com/in/arjunsinghal25](https://www.linkedin.com/in/arjunsinghal25)
-- 💻 **GitHub:** [https://github.com/arjun-singhal08](https://github.com/arjun-singhal08)
-
----
-
-## 📄 License
-This project is open-source and licensed under the [MIT License](LICENSE).
+<div align="center">
+  <sub>Built by <a href="https://github.com/arjun-singhal08">Arjun Singhal</a> · Business AI Systems @ NUS · Licensed under <a href="LICENSE">MIT</a></sub>
+</div>
